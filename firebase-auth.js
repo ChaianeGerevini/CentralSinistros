@@ -2,11 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 
 import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  onAuthStateChanged,
-  signOut
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
 import {
@@ -45,7 +41,8 @@ window.centralFirebase = {
   db,
   provider,
 
-  signIn: () => signInWithPopup(auth, provider),
+  signIn: () => signInWithRedirect(auth, provider),
+getRedirectResult: () => getRedirectResult(auth),
   signOut: () => signOut(auth),
 
   onAuthStateChanged: (callback) =>

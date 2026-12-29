@@ -1829,3 +1829,69 @@ tbody tr:hover {
 /* V6 — acompanhamento visual por status e próxima providência */
 .case-next-action{margin:10px 0;padding:10px 12px;border-left:3px solid var(--blue);background:rgba(23,102,209,.07);border-radius:6px;font-size:12px;line-height:1.5;color:var(--text)}
 .case-next-action strong{display:block;margin-bottom:3px;color:var(--blue)}
+
+/* TELA DE LOGIN */
+.login-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg, #F4F6FA);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px 32px;
+  background: var(--surface, #FFF);
+  border: 1px solid var(--line, #E8ECF2);
+  border-radius: 18px;
+  box-shadow: 0 15px 45px rgba(204, 214, 229, 0.1);
+  text-align: center;
+}
+
+.login-card h1 {
+  margin: 0 0 12px;
+  color: var(--navy, #14243D);
+  font-size: 26px;
+}
+
+.login-card p {
+  color: var(--muted, #7B8799);
+  line-height: 1.6;
+}
+
+#google-login-btn {
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blue, #3478F6);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+#google-login-btn:hover {
+  opacity: 0.88;
+}
+
+#login-message {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 32px 22px;
+  }
+}
+.login-card h1 {
+  color: #3478F6 !important;
+}

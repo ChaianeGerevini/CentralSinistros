@@ -363,6 +363,7 @@
   let db = loadDB();
   let editingId = null;
   let currentId = null;
+  let lastCaseRows = [];
   let toastTimer = null;
   let expandedOcNotes = new Set();
 
@@ -370,6 +371,7 @@
     try {
       db.schemaVersion = 5;
       localStorage.setItem(DB_KEY, JSON.stringify(db));
+      window.dispatchEvent(new CustomEvent("central:salvo", { detail: structuredClone(db) }));
       return true;
     } catch (e) {
       console.error("Erro ao salvar no localStorage:", e);
@@ -1257,7 +1259,7 @@
           .join("")
       : '<tr><td colspan="2" class="empty-note">Nenhum motorista reincidente identificado.</td></tr>';
 
-    $("#dashboardDriverDeductions").innerHTML = dedSummary.ranking.length
+    ($("#dashboardDriverDeductions") || {}).innerHTML = dedSummary.ranking.length
       ? dedSummary.ranking
           .slice(0, 6)
           .map(
@@ -1400,6 +1402,7 @@
       );
     });
 
+    lastCaseRows = rows;
     const hiddenStages = [];
     if ($("#hiddenStages")) $("#hiddenStages").innerHTML = "";
 
@@ -2039,7 +2042,7 @@ ${
                 <div class="oc-note-cell"><small>BOLETOS</small><span class="oc-boleto-badge ${normalizeBoletoStatus(note.boletoStatus) === "Todos recebidos" ? "received" : "pending"}">${esc(normalizeBoletoStatus(note.boletoStatus) === "Todos recebidos" ? "Todos os boletos recebidos" : "Ainda faltam boletos chegar")}</span></div>
                 <div class="oc-note-cell"><small>PRÓX. VENC.</small><strong>${nextDue ? date(nextDue) : "Quitada"}</strong></div>
                 <div class="oc-note-cell"><span class="status ${statusClass(noteStatus)}">${esc(noteStatus)}</span></div>
-                <div class="oc-note-actions" onclick="event.stopPropagation()">
+                <div class="oc-note-actions">
                   <button type="button" class="outline-btn" style="padding:6px 9px" data-edit-oc-note="${esc(note.id)}">Editar</button>
                   <button type="button" class="danger-btn" style="margin:0;padding:6px 9px" data-delete-oc-note="${esc(note.id)}">Excluir</button>
                 </div>
@@ -2247,7 +2250,7 @@ Nota técnica: Nesta versão local (sem Supabase/servidor), os alertas são veri
         `${dedSummary.totalCasesWithDeduction} processo(s) com desconto`
       );
 
-    $("#responsibilityChart").innerHTML = legendChart(
+    ($("#responsibilityChart") || {}).innerHTML = legendChart(
       countBy(c, (x) => x.responsibility || "Não informado")
     );
 
@@ -2260,7 +2263,7 @@ Nota técnica: Nesta versão local (sem Supabase/servidor), os alertas são veri
 
     drivers.sort((a, b) => b[1] - a[1]);
     if ($("#repeatDriversCount")) $("#repeatDriversCount").textContent = `${drivers.length} motorista(s) reincidente(s)`;
-    $("#repeatDrivers").innerHTML =
+    ($("#repeatDrivers") || {}).innerHTML =
       drivers
         .map(
           ([name, total]) =>
@@ -2513,10 +2516,24 @@ Nota técnica: Nesta versão local (sem Supabase/servidor), os alertas são veri
 
 
   function downloadPresentation(title, subtitle, slides) {
-    const slideHtml = slides.map((s, i) => `<section class="slide"><div class="brand">CENTRAL DE GESTÃO DE SINISTROS · BUZIN / LBM</div><h1>${s.title}</h1><p class="subtitle">${s.body || ""}</p>${s.content || ""}<footer>${i + 1} / ${slides.length}</footer></section>`).join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>@page{size:13.333in 7.5in;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#14243d}.slide{width:13.333in;height:7.5in;padding:.65in .8in;page-break-after:always;position:relative;background:#f5f7fb}.slide:nth-child(odd){background:#fff}.brand{font-size:13px;letter-spacing:2px;color:#1766d1;font-weight:bold;margin-bottom:35px}h1{font-size:34px;margin:0 0 14px}.subtitle{font-size:18px;color:#52627a}.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:45px}.metric{background:#fff;border:1px solid #dce3ed;border-radius:12px;padding:22px}.metric strong{display:block;font-size:32px;color:#1766d1;margin-bottom:8px}.metric span{font-size:15px;color:#52627a}.slide table{width:100%;border-collapse:collapse;margin-top:25px;background:white}.slide th,.slide td{padding:12px;border:1px solid #dce3ed;text-align:left}.slide th{background:#14243d;color:white}.slide footer{position:absolute;bottom:25px;right:35px;color:#718096}</style></head><body>${slideHtml}<script>document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')scrollBy(0,innerHeight);if(e.key==='ArrowLeft')scrollBy(0,-innerHeight)})</script></body></html>`;
-    download(html, `${title.toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${today()}.ppt`, "application/vnd.ms-powerpoint;charset=utf-8");
-    notify("Apresentação exportada em formato compatível com PowerPoint (.ppt). Abra no PowerPoint e, se necessário, salve como .pptx.");
+    if (!window.PptxGenJS) {
+      const lib = document.createElement("script");
+      lib.src = "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js";
+      lib.onload = () => downloadPresentation(title, subtitle, slides);
+      lib.onerror = () => { lib.remove(); notify("Gerador de PowerPoint não carregou. Verifique a internet."); };
+      return document.head.appendChild(lib);
+    }
+    const name = `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${today()}.pptx`;
+    gerarPptx(title, subtitle, slides, name)
+      .then(() => notify("Apresentação .pptx gerada."))
+      .catch((e) => { console.error(e); notify("Erro ao gerar a apresentação."); });
+  }
+
+  function exportSinistrosPpt() {
+    renderCases();
+    const linha = (cols, tag) => `<tr>${cols.map((v) => `<${tag}>${esc(v || "—")}</${tag}>`).join("")}</tr>`;
+    const tabela = `<table>${linha(["Data", "Placa", "Motorista", "Cliente", "Carga", "Natureza"], "th")}${lastCaseRows.map((c) => linha([c.eventDate ? date(c.eventDate) : "", c.plate, c.driver, c.client, c.cargo, c.nature], "td")).join("")}</table>`;
+    downloadPresentation("Sinistros", "Lista conforme os filtros da tela", [{ title: "Sinistros", body: `${lastCaseRows.length} registro(s)`, content: tabela }]);
   }
 
   function exportDashboardPpt() {
@@ -2528,7 +2545,7 @@ Nota técnica: Nesta versão local (sem Supabase/servidor), os alertas são veri
     const byNature = countBy(cases,c=>c.nature||"Não informado");
     const metrics = `<div class="metric-grid"><div class="metric"><strong>${cases.length}</strong><span>Sinistros cadastrados</span></div><div class="metric"><strong>${recurrent.length}</strong><span>Motoristas reincidentes</span></div><div class="metric"><strong>${money(cases.reduce((s,c)=>s+parseMoney(c.deductionAmount),0))}</strong><span>Total descontado</span></div></div>`;
     const table = obj => `<table><thead><tr><th>Categoria</th><th>Quantidade</th></tr></thead><tbody>${Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</tbody></table>`;
-    downloadPresentation("Dashboard Central de Sinistros", "Apresentação executiva", [{title:"Dashboard de Sinistros",body:`Posição em ${date(today())}`,content:metrics},{title:"Sinistros por situação",body:"Distribuição dos processos por status.",content:table(byStatus)},{title:"Sinistros por natureza",body:"Principais eventos registrados.",content:table(byNature)},{title:"Motoristas reincidentes",body:"Motoristas com mais de um registro.",content:table(Object.fromEntries(recurrent))}]);
+    downloadPresentation("Dashboard Central de Sinistros", "Apresentação executiva", [{title:"Dashboard de Sinistros",body:`Posição em ${date(today())}`,content:metrics},{title:"Sinistros por natureza",body:"Principais eventos registrados.",content:table(byNature)},{title:"Motoristas reincidentes",body:"Motoristas com mais de um registro.",content:table(Object.fromEntries(recurrent))}]);
   }
 
   function exportIndicatorsPpt() {
@@ -2670,29 +2687,53 @@ Nota técnica: Nesta versão local (sem Supabase/servidor), os alertas são veri
     notify("Backup JSON exportado.");
   }
 
+  function normalizarDados(data) {
+    if (!data || !Array.isArray(data.cases)) throw Error("Estrutura inválida");
+    const out = { ...emptyDB(), ...data };
+    out.settings = { ...emptyDB().settings, ...(data.settings || {}) };
+    out.cases = data.cases.map((c) => migrateCaseRecord(c, data.brokers || [])).filter(Boolean);
+    out.policies = (data.policies || []).map(migratePolicyRecord).filter(Boolean);
+    out.contasOC = (data.contasOC || []).map(migrateContaOc).filter(Boolean);
+    return out;
+  }
+
+  // Junta por id; em caso de repetição fica o registro atualizado por último.
+  function juntarDados(novo) {
+    const out = { ...db };
+    ["cases", "documents", "payments", "policies", "activities", "brokers", "contasOC", "ocAlertsLog"].forEach((k) => {
+      const mapa = new Map();
+      [...(db[k] || []), ...(novo[k] || [])].forEach((item) => {
+        const id = item?.id != null ? String(item.id) : JSON.stringify(item);
+        const atual = mapa.get(id);
+        if (!atual || String(item.updatedAt || "") >= String(atual.updatedAt || "")) mapa.set(id, item);
+      });
+      out[k] = [...mapa.values()];
+    });
+    return out;
+  }
+
+  function aplicarBackup(data, modo = "juntar") {
+    const novo = normalizarDados(data);
+    db = modo === "substituir" ? novo : juntarDados(novo);
+    saveDB();
+    renderAll();
+  }
+
   function importBackup(file) {
     const r = new FileReader();
     r.onload = () => {
       try {
         const data = JSON.parse(r.result);
-        if (!data || !Array.isArray(data.cases)) throw Error("Estrutura inválida");
-        if (!confirm("Restaurar este backup atualizará os dados locais atuais. Continuar?")) {
-          return;
+        let modo = "juntar";
+        if (!confirm("OK = ADICIONAR o backup aos dados atuais.\nCancelar = ver a opção de substituir.")) {
+          if (!confirm("SUBSTITUIR todos os dados atuais pelo backup?")) return;
+          modo = "substituir";
         }
-        const merged = { ...emptyDB(), ...data };
-        merged.settings = { ...emptyDB().settings, ...(data.settings || {}) };
-        merged.cases = (data.cases || [])
-          .map((c) => migrateCaseRecord(c, data.brokers || []))
-          .filter(Boolean);
-        merged.policies = (data.policies || []).map(migratePolicyRecord).filter(Boolean);
-        merged.contasOC = (data.contasOC || []).map(migrateContaOc).filter(Boolean);
-        merged.ocAlertsLog = Array.isArray(data.ocAlertsLog) ? data.ocAlertsLog : [];
-        db = merged;
-        saveDB();
-        renderAll();
-        notify("Backup restaurado com sucesso.");
+        aplicarBackup(data, modo);
+        notify("Backup importado com sucesso.");
         setView("dashboard");
       } catch (e) {
+        console.error(e);
         notify("Arquivo de backup inválido ou incompatível.");
       }
     };
@@ -2940,6 +2981,9 @@ Nota técnica: Nesta versão local (sem Supabase/servidor), os alertas são veri
         break;
       case "exportDashboardPpt":
         exportDashboardPpt();
+        break;
+      case "exportSinistrosPpt":
+        exportSinistrosPpt();
         break;
       case "exportIndicatorsPpt":
         exportIndicatorsPpt();
@@ -3954,10 +3998,96 @@ Nota técnica: Nesta versão local (sem Supabase/servidor), os alertas são veri
     });
   }
 
+  // ==================== API PARA ROBÔ E SINCRONIZAÇÃO ====================
+  window.CentralAPI = Object.freeze({
+    exportarDados: () => structuredClone(db),
+    importarBackup: (data, modo) => aplicarBackup(data, modo),
+    // Dados vindos da nuvem: atualiza a tela sem disparar "central:salvo" (evita laço).
+    receberDaNuvem(data) {
+      db = normalizarDados(data);
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      renderAll();
+    },
+    listarParcelasAbertas: () =>
+      db.contasOC.flatMap((n) =>
+        (n.installments || [])
+          .filter((i) => i.status !== "Paga")
+          .map((i) => ({ notaId: n.id, nota: n.noteNumber, documento: n.supplierDoc, fornecedor: n.supplier, parcelaId: i.id, parcela: i.number, valor: i.amount, vencimento: i.dueDate }))
+      ),
+    registrarBaixa({ notaId, parcelaId, valor, dataPagamento }) {
+      const note = db.contasOC.find((n) => String(n.id) === String(notaId));
+      const inst = note?.installments.find((i) => String(i.id) === String(parcelaId));
+      if (!inst) return { ok: false, erro: "Parcela não encontrada" };
+      if (inst.status === "Paga") return { ok: true, jaEstavaPaga: true };
+      if (Math.abs(parseMoney(valor) - parseMoney(inst.amount)) > 0.001) return { ok: false, erro: "Valor divergente" };
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataPagamento || "")) return { ok: false, erro: "Data deve ser AAAA-MM-DD" };
+      inst.status = "Paga";
+      inst.paidDate = dataPagamento;
+      note.updatedAt = new Date().toISOString();
+      const salvo = saveDB();
+      renderAll();
+      return { ok: salvo };
+    },
+  });
+
   if (db.settings.theme === "dark") document.body.classList.add("dark");
+
+  const excel = $('#view-sinistros [data-action="exportExcel"]');
+  if (excel && !$('[data-action="exportSinistrosPpt"]'))
+    excel.insertAdjacentHTML("beforebegin", '<button type="button" class="outline-btn" data-action="exportSinistrosPpt">↓ Apresentação PPT</button>');
 
   renderAll();
   reviewDueCases();
   updateCommunicationPreview();
   setView("dashboard");
 })();
+
+// Gera .pptx real a partir dos slides montados em script.js
+window.gerarPptx = async function (titulo, subtitulo, slides, arquivo) {
+  const p = new PptxGenJS();
+  p.layout = "LAYOUT_WIDE";
+  const NAVY = "14243D", BLUE = "2563EB", GRAY = "64748B", LIGHT = "F1F5F9";
+  const txt = (s, t, o) => s.addText(t, { isTextBox: true, margin: 0, fontFace: "Calibri", color: NAVY, ...o });
+  const capa = p.addSlide();
+  capa.background = { color: NAVY };
+  capa.addShape("rect", { x: 0.8, y: 2.35, w: 1.2, h: 0.1, fill: { color: BLUE } });
+  txt(capa, titulo, { x: 0.8, y: 2.7, w: 11.7, h: 1, fontSize: 40, bold: true, color: "FFFFFF" });
+  txt(capa, subtitulo, { x: 0.8, y: 3.8, w: 11.7, h: 0.5, fontSize: 18, color: "CBD5E1" });
+  txt(capa, "BUZIN / LBM · " + new Date().toLocaleDateString("pt-BR"), { x: 0.8, y: 6.5, w: 11.7, h: 0.4, fontSize: 13, color: "CBD5E1" });
+  const novo = (t, sub) => {
+    const s = p.addSlide();
+    s.addShape("rect", { x: 0, y: 0, w: 13.333, h: 0.15, fill: { color: BLUE } });
+    txt(s, t, { x: 0.6, y: 0.45, w: 12.1, h: 0.6, fontSize: 28, bold: true });
+    txt(s, sub || "", { x: 0.6, y: 1.1, w: 12.1, h: 0.35, fontSize: 13, color: GRAY });
+    txt(s, "Central de Gestão de Sinistros", { x: 0.6, y: 7, w: 8, h: 0.25, fontSize: 10, color: GRAY });
+    return s;
+  };
+  for (const item of slides) {
+    const doc = new DOMParser().parseFromString(item.content || "", "text/html");
+    const cards = [...doc.querySelectorAll(".metric")].map((m) => [m.querySelector("strong")?.textContent || "0", m.querySelector("span")?.textContent || ""]);
+    const linhas = [...doc.querySelectorAll("tr")].map((r) => [...r.children].map((c) => c.textContent.trim()));
+    if (cards.length) {
+      const s = novo(item.title, item.body);
+      cards.forEach(([v, l], i) => {
+        const x = 0.6 + (i % 3) * 4.11, y = 1.8 + Math.floor(i / 3) * 2.2;
+        s.addShape("rect", { x, y, w: 3.85, h: 1.9, fill: { color: LIGHT } });
+        txt(s, v, { x, y: y + 0.3, w: 3.85, h: 0.8, fontSize: v.length > 12 ? 28 : 40, bold: true, align: "center", color: BLUE });
+        txt(s, l, { x: x + 0.15, y: y + 1.2, w: 3.55, h: 0.5, fontSize: 14, align: "center", color: GRAY });
+      });
+    }
+    if (linhas.length) {
+      const [cab, ...dados] = linhas;
+      if (!dados.length) dados.push(cab.map((_, i) => (i ? "" : "Sem registros")));
+      for (let i = 0; i < dados.length; i += 10) {
+        const s = novo(item.title + (i ? " (continuação)" : ""), item.body);
+        const rows = [
+          cab.map((t) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: NAVY } } })),
+          ...dados.slice(i, i + 10).map((r, n) => r.map((t) => ({ text: t.slice(0, 60), options: { fill: { color: n % 2 ? LIGHT : "FFFFFF" } } }))),
+        ];
+        s.addTable(rows, { x: 0.6, y: 1.65, w: 12.13, fontSize: 12, fontFace: "Calibri", color: NAVY, rowH: 0.42, valign: "middle", border: { pt: 0.5, color: "CBD5E1" } });
+      }
+    }
+    if (!cards.length && !linhas.length) novo(item.title, item.body);
+  }
+  await p.writeFile({ fileName: arquivo });
+};

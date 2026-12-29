@@ -21,7 +21,7 @@
 <div id="login-screen" class="login-screen">
   <div class="login-card">
     <h1>Central de Sinistros</h1>
-    <p>Acesse com sua conta Google autorizada para continuar.</p>
+<p>Acesse com sua conta Google para continuar.</p>
 
     <button id="google-login-btn" type="button">
       Entrar com Google
@@ -790,6 +790,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
     <script src="script.js"></script>
 
+
 <script type="module">
   import "./firebase-auth.js";
 
@@ -797,40 +798,60 @@
   const loginButton = document.getElementById("google-login-btn");
   const loginMessage = document.getElementById("login-message");
 
-  const EMAIL_AUTORIZADO = "chaianogerevini@gmail.com";
+  function mostrarLogin() {
+    document.body.classList.remove("central-autorizada");
+    loginScreen.classList.remove("hidden");
+  }
 
+  function liberarAcesso() {
+    document.body.classList.add("central-autorizada");
+    loginScreen.classList.add("hidden");
+  }
+
+  // Inicia o login por redirecionamento.
   loginButton.addEventListener("click", async () => {
     loginButton.disabled = true;
-    loginMessage.textContent = "Conectando ao Google...";
+    loginMessage.textContent = "Redirecionando para o Google...";
 
     try {
       await window.centralFirebase.signIn();
     } catch (error) {
       console.error("Erro no login:", error);
-      loginMessage.textContent = "Não foi possível entrar. Tente novamente.";
-    } finally {
+      loginMessage.textContent =
+        "Não foi possível entrar. Tente novamente.";
       loginButton.disabled = false;
     }
   });
 
-  window.centralFirebase.onAuthStateChanged(async (user) => {
-    if (!user) {
-      document.body.classList.remove("central-autorizada");
-      loginScreen.classList.remove("hidden");
-      loginMessage.textContent = "Entre com sua conta Google autorizada.";
-      return;
+  async function iniciarAutenticacao() {
+    try {
+      // Recupera o resultado do login após retornar do Google.
+      await window.centralFirebase.getRedirectResult();
+
+    } catch (error) {
+      console.error("Erro ao retornar do Google:", error);
+      loginMessage.textContent =
+        "Erro ao concluir o login. Tente novamente.";
     }
 
-    if (user.email?.toLowerCase() !== EMAIL_AUTORIZADO) {
-      await window.centralFirebase.signOut();
-      loginMessage.textContent = "Esta conta não tem autorização de acesso.";
-      return;
-    }
+    // Qualquer conta Google autenticada poderá acessar.
+    window.centralFirebase.onAuthStateChanged((user) => {
+      if (user) {
+        console.log("Usuário conectado:", user.email);
+        liberarAcesso();
+      } else {
+        mostrarLogin();
+        loginMessage.textContent =
+          "Entre com sua conta Google para continuar.";
+      }
 
-    document.body.classList.add("central-autorizada");
-    loginScreen.classList.add("hidden");
-  });
+      loginButton.disabled = false;
+    });
+  }
+
+  iniciarAutenticacao();
 </script>
+
 
   </body>
 </html>

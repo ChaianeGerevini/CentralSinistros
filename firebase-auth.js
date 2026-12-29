@@ -2,7 +2,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut
+  getAuth,
+  GoogleAuthProvider,
+  signInWithRedirect,
+  getRedirectResult,
+  onAuthStateChanged,
+  signOut
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
 import {
@@ -33,7 +38,9 @@ const db = getFirestore(app);
 
 const provider = new GoogleAuthProvider();
 
-const EMAIL_ADMIN = "chaianogerevini@gmail.com";
+provider.setCustomParameters({
+  prompt: "select_account"
+});
 
 window.centralFirebase = {
   app,
@@ -42,15 +49,14 @@ window.centralFirebase = {
   provider,
 
   signIn: () => signInWithRedirect(auth, provider),
-getRedirectResult: () => getRedirectResult(auth),
+
+  getRedirectResult: () => getRedirectResult(auth),
+
   signOut: () => signOut(auth),
 
   onAuthStateChanged: (callback) =>
     onAuthStateChanged(auth, callback),
 
-  emailAdmin: EMAIL_ADMIN,
-
-  // Funções Firestore
   collection,
   doc,
   getDoc,

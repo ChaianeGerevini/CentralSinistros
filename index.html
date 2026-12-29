@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Central de Gestão de Sinistros - Versão 5"
+    />
+    <title>Central de Sinistros V5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-mark">S</div>
+          <div>
+            <strong>Sinistros<span>Central</span></strong
+            ><small>GESTÃO OPERACIONAL V5</small>
+          </div>
+        </div>
+        <div class="workspace-label">ESPAÇO DE TRABALHO</div>
+        <nav class="nav" id="mainNav">
+          <button class="nav-item active" data-view="dashboard">
+            <span>▦</span> Dashboard
+          </button>
+          <button class="nav-item" data-view="sinistros">
+            <span>▤</span> Sinistros <b id="navCount">0</b>
+          </button>
+          <button class="nav-item" data-view="novo">
+            <span>＋</span> Novo sinistro
+          </button>
+          <div class="nav-caption">GESTÃO</div>
+          <button class="nav-item" data-view="contasoc">
+            <span>🧾</span> Contas – NF Simplificada OC <b id="navOcAlertCount" class="hidden">0</b>
+          </button>
+          <div class="nav-caption">ANÁLISE E CONTROLE</div>
+          <button class="nav-item" data-view="indicadores">
+            <span>▥</span> Indicadores
+          </button>
+          <button class="nav-item" data-view="config">
+            <span>⚙</span> Configurações
+          </button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="local-note">
+            <span class="pulse"></span>
+            <div>
+              <strong>Ambiente local</strong
+              ><small>Dados neste navegador</small>
+            </div>
+          </div>
+          <button class="nav-item" id="themeToggle">
+            <span>◐</span> Alternar tema
+          </button>
+          <div class="user-mini">
+            <div class="avatar">SG</div>
+            <div>
+              <strong>Setor de Sinistros</strong
+              ><small>Administrador local</small>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu">
+            ☰
+          </button>
+          <div class="breadcrumbs">
+            <span>Central</span><i>/</i><strong id="pageName">Dashboard</strong>
+          </div>
+          <div class="top-actions">
+            <label class="global-search"
+              ><span>⌕</span
+              ><input
+                id="globalSearch"
+                placeholder="Buscar protocolo, placa, motorista..."
+              /><kbd>⌘ K</kbd></label
+            >
+            <button class="icon-btn" id="quickTheme" title="Alternar tema">
+              ◐
+            </button>
+          </div>
+        </header>
+        <div class="content" id="content">
+          <section class="page active" id="view-dashboard">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">VISÃO GERAL</p>
+                <h1>Dashboard</h1>
+                <p class="muted">
+                  Acompanhe a operação, descontos, seguros e contas OC em um só lugar.
+                </p>
+              </div>
+              <div class="heading-actions">
+                <span class="date-chip" id="todayLabel"></span
+                ><button class="outline-btn" data-action="export">↓ Backup JSON</button><button class="outline-btn" data-action="exportDashboardPpt">↓ Apresentação PPT</button>
+              </div>
+            </div>
+            <div class="demo-banner" id="demoBanner">
+              <span>✦</span>
+              <div>
+                <strong>Ambiente de demonstração</strong
+                ><small
+                  >Você pode carregar registros fictícios ou começar com a base
+                  vazia.</small
+                >
+              </div>
+              <button class="text-btn" data-action="demo">
+                Carregar demonstração</button
+              ><button class="dismiss" data-action="dismissDemo">×</button>
+            </div>
+            <div id="dashboardOcAlertBanner" class="oc-alert-banner hidden"></div>
+            <div class="panel filters-panel">
+              <div class="filter-row">
+                <select id="dashboardMonthFilter">
+                  <option value="">Todos os meses (período)</option>
+                  <option value="01">Janeiro</option><option value="02">Fevereiro</option>
+                  <option value="03">Março</option><option value="04">Abril</option>
+                  <option value="05">Maio</option><option value="06">Junho</option>
+                  <option value="07">Julho</option><option value="08">Agosto</option>
+                  <option value="09">Setembro</option><option value="10">Outubro</option>
+                  <option value="11">Novembro</option><option value="12">Dezembro</option>
+                </select>
+                <select id="dashboardYearFilter"><option value="">Todos os anos</option></select>
+                <select id="dashboardExportFilter" aria-label="Filtro da exportação"><option value="all">Exportar: todos os sinistros</option><option value="recurrent">Somente motoristas reincidentes</option></select><button class="outline-btn" data-action="exportExcel">↓ Exportar Excel</button>
+              </div>
+            </div>
+            <div class="stats-grid" id="dashboardStats"></div>
+            <div id="dashboardFinancialSummary" class="dashboard-insurance-annual"></div>
+            <div id="dashboardInsuranceAnnual" class="dashboard-insurance-annual"></div>
+            <div class="dashboard-grid">
+              <div class="panel chart-panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Sinistros por natureza</h3>
+                    <p class="muted">Distribuição dos eventos cadastrados</p>
+                  </div>
+                  <span class="panel-icon">◔</span>
+                </div>
+                <div id="natureChart" class="chart-area"></div>
+              </div>
+              <div class="panel chart-panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Processos por situação</h3>
+                    <p class="muted">Status atual dos sinistros</p>
+                  </div>
+                  <span class="panel-icon">▥</span>
+                </div>
+                <div id="statusChart" class="chart-area"></div>
+              </div>
+              <div class="panel chart-panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Sinistros por mês</h3>
+                    <p class="muted">Últimos seis meses</p>
+                  </div>
+                  <span class="panel-icon">▥</span>
+                </div>
+                <div id="monthChart" class="chart-area"></div>
+              </div>
+              <div class="panel chart-panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Principais localidades</h3>
+                    <p class="muted">Ranking por local informado nos cadastros</p>
+                  </div>
+                </div>
+                <div id="locationChart" class="chart-area"></div>
+              </div>
+              <div class="panel driver-panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Motoristas reincidentes</h3>
+                    <p class="muted">Quantidade total de sinistros por motorista</p>
+                  </div>
+                  <button class="text-btn" data-view-link="indicadores">
+                    Ver indicadores
+                  </button>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>MOTORISTA</th><th>QUANTIDADE DE SINISTROS</th></tr>
+                    </thead>
+                    <tbody id="dashboardRepeatDrivers"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="panel recent-panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Próximos vencimentos Contas OC</h3>
+                    <p class="muted">Parcelas a vencer e alertas de 3 dias</p>
+                  </div>
+                  <button class="text-btn" data-view-link="contasoc">
+                    Abrir Contas OC
+                  </button>
+                </div>
+                <div id="dashboardUpcomingOc" class="activity-list"></div>
+              </div>
+              <div class="panel recent-panel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Atividades recentes</h3>
+                    <p class="muted">Últimas movimentações registradas</p>
+                  </div>
+                  <button class="text-btn" data-view-link="sinistros">
+                    Ver sinistros
+                  </button>
+                </div>
+                <div id="recentActivities" class="activity-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="page" id="view-sinistros">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">BASE OPERACIONAL</p>
+                <h1>Sinistros</h1>
+                <p class="muted">
+                  Acompanhe os processos em ordem cronológica. O status e a próxima providência ficam destacados em cada registro. Clique para editar.
+                </p>
+              </div>
+              <div class="page-heading-actions"><button type="button" class="outline-btn" data-action="exportExcel">↓ Exportar Excel completo</button><button type="button" class="primary-btn" data-action="new">＋ Cadastrar sinistro</button></div>
+            </div>
+            <div class="panel filters-panel">
+              <div class="filter-row">
+                <label class="search-field">⌕
+                  <input id="caseSearch" placeholder="Pesquisar protocolo, placa, motorista, cliente, seguradora ou descrição" />
+                </label>
+                <input id="natureFilter" placeholder="Filtrar natureza" />
+
+                <select id="monthFilter">
+                  <option value="">Todos os meses</option>
+                  <option value="01">Janeiro</option><option value="02">Fevereiro</option>
+                  <option value="03">Março</option><option value="04">Abril</option>
+                  <option value="05">Maio</option><option value="06">Junho</option>
+                  <option value="07">Julho</option><option value="08">Agosto</option>
+                  <option value="09">Setembro</option><option value="10">Outubro</option>
+                  <option value="11">Novembro</option><option value="12">Dezembro</option>
+                </select>
+                <select id="yearFilter"><option value="">Todos os anos</option></select>
+              </div>
+            </div>
+            <div class="case-view-toolbar">
+              <div class="view-switch">
+                <button type="button" class="outline-btn active" data-case-view="cards">Cards</button>
+                <button type="button" class="outline-btn" data-case-view="list">Lista</button>
+              </div>
+              <span class="muted" id="caseCount"></span>
+            </div>
+            <div class="hidden-stages" id="hiddenStages"></div>
+            <div class="case-groups" id="caseGroups"></div>
+            <div class="empty-state hidden" id="casesEmpty">
+              Nenhum sinistro encontrado. Cadastre um novo registro para
+              começar.
+            </div>
+          </section>
+
+          <section class="page" id="view-novo">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">CADASTRO</p>
+                <h1 id="formTitle">Novo sinistro</h1>
+                <p class="muted">
+                  Preencha as informações. Você pode salvar e continuar depois.
+                </p>
+              </div>
+              <div class="heading-actions">
+                <button type="button" class="outline-btn hidden" id="btnOpenDetailFromEdit" data-action="viewCurrentDetail">
+                  Ver resumo / detalhes
+                </button>
+                <button type="button" class="outline-btn" data-view-link="sinistros">
+                  ← Voltar para sinistros
+                </button>
+              </div>
+            </div>
+            <div class="form-layout">
+              <form class="panel case-form" id="caseForm">
+                <div class="form-block">
+                  <div class="form-section-title">
+                    <h3>Identificação do sinistro</h3>
+                    <p class="muted">
+                      Informações para identificar o processo.
+                    </p>
+                  </div>
+                  <div class="field-grid">
+                    <input type="hidden" name="protocol" id="protocolField" />
+                    <label
+                      >Natureza do evento
+                      <input
+                        name="nature"
+                        placeholder="Ex: Colisão"
+                    /></label><label
+                      >Frota *
+                      <select name="fleet" required>
+                        <option value="Buzin">Buzin</option>
+                        <option value="LBM">LBM</option>
+                      </select></label
+                    ><label
+                      >Veículo estava carregado?
+                      <select name="loaded">
+                        <option>Não</option>
+                        <option>Sim</option>
+                      </select></label
+                    >
+                    <label
+                      >Placa do cavalo
+                      <input
+                        name="plate"
+                        placeholder="ABC1D23"
+                        maxlength="8" /></label
+                    ><label
+                      >Placa da carreta 1
+                      <input name="trailer1" maxlength="8" /></label
+                    ><label
+                      >Placa da carreta 2
+                      <input name="trailer2" maxlength="8" /></label
+                    ><label
+                      >Placa da carreta 3 <input name="trailer3" maxlength="8"
+                    /></label>
+                    <label class="span-2"
+                      >Nome do motorista *
+                      <input
+                        name="driver"
+                        required
+                        placeholder="Nome completo" /></label
+                    ><label>Cliente <input name="client" /></label
+                    ><label>Carga transportada <input name="cargo" /></label>
+                    <label class="span-2">Importar documento com dados do sinistro
+                      <input type="file" id="caseDataDocument" accept=".pdf,.txt,.docx,.csv" />
+                      <small class="muted">Selecione PDF, DOCX, TXT ou CSV. O sistema tentará preencher placa, motorista, cliente e carga automaticamente.</small>
+                      <small id="caseDocumentStatus" class="muted" aria-live="polite"></small>
+                    </label>
+                    
+                  </div>
+                </div>
+
+                <div class="form-block">
+                  <div class="form-section-title">
+                    <h3>Seguradora e protocolo da seguradora</h3>
+                    <p class="muted">Sincronizado automaticamente com o título do processo e histórico.</p>
+                  </div>
+                  <div class="field-grid">
+                    <label>Seguradora
+                      <input name="insurer" id="caseInsurerField" placeholder="Nome da seguradora" />
+                    </label>
+                    <label>Protocolo da seguradora
+                      <input name="insurerProtocol" id="caseInsurerProtocolField" placeholder="Número do protocolo na seguradora" />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-block">
+                  <div class="form-section-title">
+                    <h3>Dados do evento</h3>
+                    <p class="muted">Quando, onde e como aconteceu.</p>
+                  </div>
+                  <div class="field-grid">
+                    <label
+                      >Data da ocorrência *
+                      <input name="eventDate" type="date" required /></label
+                    ><label>Próxima revisão do processo<input name="nextReviewDate" type="date" /></label><label
+                      >Hora da ocorrência
+                      <input name="eventTime" type="time" /></label
+                    ><label
+                      >Número do boletim de ocorrência (somente número)
+                      <input name="occurrenceNumber" placeholder="Ex.: 123456/2026" /></label
+                    ><label class="span-2"
+                      >Endereço / local (editável)
+                      <input
+                        name="location"
+                        id="locationField"
+                        placeholder="Será preenchido pelas coordenadas; pode editar" /></label
+                    ><label>Cidade <input name="city" /></label
+                    ><label>UF <input name="state" maxlength="2" /></label
+                    ><label>Rodovia <input name="highway" /></label
+                    ><label>KM <input name="km" /></label
+                    ><label
+                      >Latitude
+                      <input
+                        name="latitude"
+                        id="latitudeField"
+                        placeholder="-23.550520" /></label
+                    ><label
+                      >Longitude
+                      <input
+                        name="longitude"
+                        id="longitudeField"
+                        placeholder="-46.633308"
+                    /></label>
+                    <div class="span-2 geo-actions">
+                      <button
+                        type="button"
+                        class="outline-btn"
+                        id="lookupAddress"
+                      >
+                        ⌖ Buscar endereço pelas coordenadas</button
+                      ><small class="field-help"
+                        >O endereço é sugerido por geolocalização e pode ser
+                        corrigido manualmente.</small
+                      >
+                    </div>
+                    <label class="span-2"
+                      >Descrição do acidente
+                      <textarea
+                        name="description"
+                        rows="3"
+                        placeholder="Descreva os fatos observados..."
+                      ></textarea></label
+                    >
+                  </div>
+                </div>
+
+                <div class="form-block">
+                  <div class="form-section-title">
+                    <h3>Terceiros e responsabilidade</h3>
+                    <p class="muted">
+                      Registre os envolvidos e defina a responsabilidade.
+                    </p>
+                  </div>
+                  <div class="field-grid">
+                    <label
+                      >Houve terceiro envolvido?
+                      <select name="hasThird" id="hasThird">
+                        <option value="Não">Não</option>
+                        <option value="Sim">Sim</option>
+                      </select></label
+                    ><label
+                      >Quantidade de terceiros
+                      <input
+                        name="thirdCount"
+                        id="thirdCount"
+                        type="number"
+                        min="0"
+                        max="20"
+                        value="0" /></label
+                    ><label
+                      >Responsabilidade
+                      <select name="responsibility">
+                        <option>Em análise</option>
+                        <option>Responsabilidade da Buzin</option>
+                        <option>Responsabilidade do motorista</option>
+                        <option>Culpa do terceiro</option>
+                        <option>Responsabilidade compartilhada</option>
+                        <option>Indeterminada</option>
+                      </select></label
+                    >
+                    <div class="field-spacer"></div>
+                    <div class="third-fields span-2" id="thirdFields">
+                      <div class="subsection-title">
+                        Dados dos terceiros envolvidos
+                      </div>
+                      <p class="field-help">
+                        Informe a quantidade. O sistema abrirá uma ficha
+                        individual para cada terceiro.
+                      </p>
+                      <div id="thirdPartyCards" class="third-party-cards"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="damageChecks" hidden></div>
+                <input type="hidden" name="repeat" value="Não" />
+                <input type="hidden" name="boRequired" value="Não" />
+                <input type="hidden" name="boDone" value="Não" />
+                <input type="hidden" name="documentsReceived" value="" />
+                <input type="hidden" name="documentsSent" value="" />
+                <input type="hidden" name="internalResponsible" value="" />
+                <input type="hidden" name="internalDeadline" value="" />
+                <input type="hidden" name="internalNotes" value="" />
+                <input type="hidden" name="containment" value="" />
+                <input type="hidden" name="causes" value="" />
+                <input type="hidden" name="rootCause" value="" />
+                <input type="hidden" name="actionPlan" value="" />
+                <input type="hidden" name="actionOwner" value="" />
+                <input type="hidden" name="actionDeadline" value="" />
+
+                <div class="form-block">
+                  <div class="form-section-title">
+                    <h3>Desconto do motorista</h3>
+                    <p class="muted">Registre o valor efetivamente descontado do motorista (não confundir com prejuízo do sinistro).</p>
+                  </div>
+                  <div class="field-grid">
+                    <label>Valor descontado do motorista (R$)
+                      <input type="text" inputmode="decimal" name="deductionAmount" id="deductionAmount" placeholder="R$ 0,00" value="R$ 0,00" />
+                    </label>
+                    
+                  </div>
+                </div>
+
+                <div class="form-block communications-block">
+                  <div class="form-section-title">
+                    <h3>Central de comunicados</h3>
+                    <p class="muted">Textos atualizados com os dados deste cadastro. Salve o sinistro para gerar a versão definitiva.</p>
+                  </div>
+                  <div class="communications-actions">
+                    <button type="button" class="outline-btn" data-action="copyWhatsAppForm">Copiar comunicado WhatsApp</button>
+                  </div>
+                  <div class="communications-preview">
+                    <label>Prévia WhatsApp<textarea id="whatsappPreview" rows="9" readonly></textarea></label>
+                  </div>
+                </div>
+
+                <div class="form-footer">
+                  <span class="muted">Confira os dados e salve quando desejar.</span>
+                  <div>
+                    <button
+                      type="button"
+                      class="outline-btn"
+                      data-action="saveDraft"
+                    >
+                      Salvar rascunho</button
+                    ><button
+                      type="submit"
+                      class="primary-btn"
+                      id="saveCase"
+                    >
+                      Salvar sinistro
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section class="page" id="view-detail">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">PROCESSO</p>
+                <h1 id="detailTitle">Detalhes do sinistro</h1>
+                <p class="muted" id="detailSubtitle"></p>
+              </div>
+              <div class="heading-actions">
+                <button class="outline-btn" data-view-link="sinistros">
+                  ← Voltar</button
+                ><button class="primary-btn" data-action="editCurrent">
+                  Editar registro
+                </button>
+              </div>
+            </div>
+            <div id="detailContent"></div>
+          </section>
+<section class="page" id="view-contasoc">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">FINANCEIRO / NOTAS FISCAIS</p>
+                <h1>Contas – Nota Fiscal Simplificada OC</h1>
+                <p class="muted">Controle de notas fiscais, parcelamento automático por condição de pagamento, baixas e alertas de vencimento.</p>
+              </div>
+              <div class="page-heading-actions">
+                <button type="button" class="outline-btn" data-action="viewOcAlertHistory">Histórico de alertas (<span id="ocAlertHistoryCount">0</span>)</button>
+                <button type="button" class="outline-btn" data-action="exportContasOcExcel">↓ Exportar Excel</button><button type="button" class="outline-btn" data-action="exportContasOcPpt">↓ Apresentação PPT</button>
+                <button type="button" class="primary-btn" data-action="newContaOc">＋ Nova Nota Fiscal OC</button>
+              </div>
+            </div>
+
+            <div class="panel" style="padding:16px;margin-bottom:16px;border-left:4px solid var(--blue)">
+              <div class="panel-head"><div><h3>Integrações e automação — preparação do agente</h3><p class="muted">Estrutura prevista para receber baixas de pagamentos de outro site e atualizar registros a partir de e-mails de desconto pelo número do sinistro.</p></div><span class="status orange">Aguardando conexão externa</span></div>
+              <div class="dashboard-grid"><div><strong>Baixa automática</strong><p class="muted">O agente deverá consultar o portal financeiro, validar NF/parcela/valor e registrar a baixa com data e comprovante.</p></div><div><strong>Leitura de e-mails</strong><p class="muted">O agente deverá localizar o número do sinistro no e-mail, identificar o desconto e anexar valor, data, remetente e conteúdo de origem ao processo correspondente.</p></div><div><strong>Auditoria</strong><p class="muted">Cada atualização deverá manter histórico, origem, data/hora e validação humana para divergências. A automação exige serviço backend seguro, credenciais e integração autorizada.</p></div></div>
+              <small class="muted">Nesta versão local, as integrações estão documentadas e preparadas no fluxo, mas não executam robôs, acessam portais externos nem leem caixas de e-mail automaticamente.</small>
+            </div>
+            <div id="ocPageAlertBanner" class="oc-alert-banner hidden"></div>
+            <div class="stats-grid" id="ocStatsGrid"></div>
+            <div id="ocBreakdownGrid" class="dashboard-grid" style="margin-bottom:16px"></div>
+
+            <div class="panel table-panel" style="margin-bottom:16px">
+              <div class="table-head">
+                <div>
+                  <h3>Próximos vencimentos e alertas (antecedência de 3 dias)</h3>
+                  <p class="muted">Parcelas em aberto com vencimento próximo ou vencidas</p>
+                </div>
+              </div>
+              <div id="ocUpcomingArea" class="activity-list"></div>
+            </div>
+
+            <div class="panel filters-panel">
+              <div class="filter-row">
+                <label class="search-field">⌕
+                  <input id="ocSearch" placeholder="Pesquisa geral (NF, fornecedor, CPF/CNPJ, observações...)" />
+                </label>
+                <input id="ocFilterNumber" placeholder="Nº da nota" />
+                <input id="ocFilterSupplier" placeholder="Fornecedor" />
+                <input id="ocFilterDoc" placeholder="CPF/CNPJ" />
+                <select id="ocFilterCompany">
+                  <option value="">Todas as empresas</option>
+                  <option value="Buzin">Buzin</option>
+                  <option value="Eldorado">Eldorado</option>
+                </select>
+                <select id="ocFilterCostCenter">
+                  <option value="">Todos centros de custo</option>
+                  <option value="LBM">LBM</option>
+                  <option value="Buzin">Buzin</option>
+                </select>
+                <select id="ocFilterStatus">
+                  <option value="">Todas as situações</option>
+                  <option value="A vencer">A vencer</option>
+                  <option value="Aguardando confirmação">Aguardando confirmação</option>
+                  <option value="Paga">Paga</option>
+                  <option value="Vencida">Vencida</option>
+                </select>
+                <select id="ocFilterMonth">
+                  <option value="">Todos os meses</option>
+                  <option value="01">Janeiro</option><option value="02">Fevereiro</option>
+                  <option value="03">Março</option><option value="04">Abril</option>
+                  <option value="05">Maio</option><option value="06">Junho</option>
+                  <option value="07">Julho</option><option value="08">Agosto</option>
+                  <option value="09">Setembro</option><option value="10">Outubro</option>
+                  <option value="11">Novembro</option><option value="12">Dezembro</option>
+                </select>
+                <select id="ocFilterYear"><option value="">Todos os anos</option></select>
+                <input id="ocFilterDueDate" type="date" title="Filtrar por data de vencimento" />
+              </div>
+            </div>
+
+            <div class="panel table-panel">
+              <div class="table-head">
+                <div>
+                  <h3>Notas Fiscais OC cadastradas</h3>
+                  <p class="muted">Clique em uma nota para expandir e gerenciar suas parcelas individualmente</p>
+                </div>
+                <span class="muted" id="ocListCount"></span>
+              </div>
+              <div id="ocNotesList" class="oc-notes-list"></div>
+            </div>
+          </section>
+
+          <section class="page" id="view-indicadores">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">ANÁLISE DE DADOS</p>
+                <h1>Indicadores</h1>
+                <p class="muted">
+                  Indicadores de sinistros e descontos dos motoristas calculados automaticamente.
+                </p>
+              </div>
+              <div class="heading-actions">
+                <button class="primary-btn" data-action="exportIndicatorsExcel">↓ Exportar Excel</button><button class="outline-btn" data-action="exportIndicatorsPpt">↓ Apresentação PPT</button>
+              </div>
+            </div>
+            <div class="panel filters-panel">
+              <div class="filter-row">
+                <select id="indicatorMonth">
+                  <option value="">Todos os meses</option>
+                  <option value="01">Janeiro</option>
+                  <option value="02">Fevereiro</option>
+                  <option value="03">Março</option>
+                  <option value="04">Abril</option>
+                  <option value="05">Maio</option>
+                  <option value="06">Junho</option>
+                  <option value="07">Julho</option>
+                  <option value="08">Agosto</option>
+                  <option value="09">Setembro</option>
+                  <option value="10">Outubro</option>
+                  <option value="11">Novembro</option>
+                  <option value="12">Dezembro</option></select
+                ><select id="indicatorYear">
+                  <option value="">Todos os anos</option></select
+                ><button class="outline-btn" data-action="csv">
+                  Exportar período filtrado
+                </button>
+              </div>
+            </div>
+            <div class="stats-grid" id="indicatorStats"></div>
+            <div class="panel table-panel repeat-drivers-panel" style="margin-top:15px">
+              <div class="table-head repeat-drivers-heading">
+                <div>
+                  <h2>Motoristas reincidentes</h2>
+                  <p class="muted">Motoristas com mais de um sinistro no período selecionado. A planilha Excel inclui todos os registros relacionados a cada motorista.</p>
+                </div>
+                <span id="repeatDriversCount" class="repeat-drivers-count">0 motoristas</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>MOTORISTA</th><th>QUANTIDADE DE REGISTROS</th><th>PROCESSOS</th></tr></thead>
+                  <tbody id="repeatDrivers"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section class="page" id="view-config">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">SISTEMA</p>
+                <h1>Configurações</h1>
+                <p class="muted">
+                  Backup, restauração e administração dos dados locais.
+                </p>
+              </div>
+            </div>
+            <div class="settings-grid">
+              <div class="panel setting-card">
+                <div class="setting-icon">⇧</div>
+                <h3>Backup dos dados</h3>
+                <p class="muted">
+                  Baixe um arquivo JSON com todos os registros (sinistros, apólices, contas OC e alertas) armazenados neste navegador.
+                </p>
+                <button class="primary-btn" data-action="backup">
+                  Exportar backup JSON
+                </button>
+              </div>
+              <div class="panel setting-card">
+                <div class="setting-icon">⇩</div>
+                <h3>Restaurar backup</h3>
+                <p class="muted">
+                  Importe um backup JSON. Os dados atuais serão preservados/atualizados conforme o arquivo.
+                </p>
+                <label class="file-pick"
+                  >Selecionar backup<input
+                    type="file"
+                    id="restoreFile"
+                    accept=".json,application/json"
+                /></label>
+              </div>
+              <div class="panel setting-card">
+                <div class="setting-icon">✦</div>
+                <h3>Dados de demonstração</h3>
+                <p class="muted">
+                  Adicione registros fictícios para conhecer os módulos.
+                  Identificados como DEMO.
+                </p>
+                <button class="outline-btn" data-action="demo">
+                  Carregar demonstração</button
+                ><button class="danger-btn" data-action="clearDemo">
+                  Remover dados DEMO
+                </button>
+              </div>
+              <div class="panel setting-card">
+                <div class="setting-icon">⚠</div>
+                <h3>Limpar base local</h3>
+                <p class="muted">
+                  Remove todos os dados salvos neste navegador. Exporte um
+                  backup antes.
+                </p>
+                <button class="danger-btn" data-action="clearAll">
+                  Apagar todos os dados
+                </button>
+              </div>
+            </div>
+            <div class="notice">
+              <strong>Importante sobre arquitetura local (Versão 5)</strong>
+              <p>
+                Esta versão opera integralmente em armazenamento local do navegador (localStorage), sem dependência de Supabase ou servidor externo.
+                Os alertas de vencimento de 3 dias das Contas OC são verificados automaticamente sempre que a Central está aberta e registrados no histórico local para evitar duplicidades. O envio automático de e-mails com o navegador fechado permanece preparado para integração futura com serviço externo e agendamento em servidor.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+      <div class="modal" id="modal">
+        <div class="modal-head">
+          <h3 id="modalTitle">Ação</h3>
+          <button class="icon-btn" data-action="closeModal">×</button>
+        </div>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>

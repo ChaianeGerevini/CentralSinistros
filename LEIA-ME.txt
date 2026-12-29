@@ -1,0 +1,18 @@
+CENTRAL DE GESTÃO DE SINISTROS — V6 ATUALIZADA
+
+Arquivos:
+- index.html
+- style.css
+- script.js
+- central_sinistros_mimo.html (versão única, com CSS e JS incorporados)
+
+Alterações:
+1. Novo sinistro: removido o campo visível de protocolo interno. O sistema cria um identificador técnico automático para manter vínculos e histórico.
+2. Importação de documento: novo campo para PDF, DOCX, TXT e CSV; tenta extrair placa, motorista, cliente e carga e preencher os campos. Revise os dados antes de salvar.
+3. Removidos do cadastro: situação do processo, próxima providência/observação, observação do desconto, informação complementar do desconto e copiar nome da pasta.
+4. Removida a situação da listagem e dos filtros de sinistros.
+5. Contas OC: botões Editar e Excluir agora têm eventos funcionais. Editar abre modal com os campos da nota; excluir pede confirmação e atualiza a listagem e dashboard.
+6. Removido Seguros e Apólices do menu e a respectiva tela.
+
+IMPORTANTE SOBRE USO ONLINE:
+Esta versão mantém o mecanismo de persistência já existente no ZIP (localStorage). Ela roda hospedada/online, mas os dados ficam no navegador e não sincronizam entre computadores ou usuários. Para base compartilhada online é necessário conectar um backend (por exemplo Supabase) com credenciais do projeto.

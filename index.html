@@ -808,48 +808,37 @@
     loginScreen.classList.add("hidden");
   }
 
-  // Inicia o login por redirecionamento.
+  // Registra primeiro o observador para que a tela acompanhe o estado real do Firebase.
+  window.centralFirebase.onAuthStateChanged((user) => {
+    if (user) {
+      console.log("Usuário conectado:", user.email);
+      liberarAcesso();
+    } else {
+      mostrarLogin();
+      loginMessage.textContent = "Entre com sua conta Google para continuar.";
+    }
+    loginButton.disabled = false;
+  });
+
+  // O pop-up é iniciado diretamente pelo clique do usuário.
   loginButton.addEventListener("click", async () => {
     loginButton.disabled = true;
-    loginMessage.textContent = "Redirecionando para o Google...";
+    loginMessage.textContent = "Aguardando autenticação do Google...";
 
     try {
-      await window.centralFirebase.signIn();
+      const resultado = await window.centralFirebase.signIn();
+      if (resultado && resultado.user) {
+        console.log("Login concluído:", resultado.user.email);
+        liberarAcesso();
+      }
     } catch (error) {
-      console.error("Erro no login:", error);
-      loginMessage.textContent =
-        "Não foi possível entrar. Tente novamente.";
+      console.error("Erro no login com Google:", error);
+      loginMessage.textContent = error.code
+        ? `Não foi possível entrar (${error.code}). Verifique o domínio autorizado no Firebase.`
+        : "Não foi possível entrar. Verifique se o navegador permitiu a janela de login e tente novamente.";
       loginButton.disabled = false;
     }
   });
-
-  async function iniciarAutenticacao() {
-    try {
-      // Recupera o resultado do login após retornar do Google.
-      await window.centralFirebase.getRedirectResult();
-
-    } catch (error) {
-      console.error("Erro ao retornar do Google:", error);
-      loginMessage.textContent =
-        "Erro ao concluir o login. Tente novamente.";
-    }
-
-    // Qualquer conta Google autenticada poderá acessar.
-    window.centralFirebase.onAuthStateChanged((user) => {
-      if (user) {
-        console.log("Usuário conectado:", user.email);
-        liberarAcesso();
-      } else {
-        mostrarLogin();
-        loginMessage.textContent =
-          "Entre com sua conta Google para continuar.";
-      }
-
-      loginButton.disabled = false;
-    });
-  }
-
-  iniciarAutenticacao();
 </script>
 
 

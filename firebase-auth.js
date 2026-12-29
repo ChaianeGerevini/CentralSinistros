@@ -4,8 +4,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebas
 import {
   getAuth,
   GoogleAuthProvider,
-  signInWithRedirect,
-  getRedirectResult,
+  signInWithPopup,
+  setPersistence,
+  browserLocalPersistence,
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
@@ -48,9 +49,10 @@ window.centralFirebase = {
   db,
   provider,
 
-  signIn: () => signInWithRedirect(auth, provider),
-
-  getRedirectResult: () => getRedirectResult(auth),
+  signIn: async () => {
+    await setPersistence(auth, browserLocalPersistence);
+    return signInWithPopup(auth, provider);
+  },
 
   signOut: () => signOut(auth),
 
